@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice Check — KhanaBox</title>
+<style>
+  :root{
+    --bg:#f4f2ee;
+    --surface:#ffffff;
+    --ink:#1f2933;
+    --muted:#6b7280;
+    --line:#e2dccf;
+    --brand:#1f6f5c;
+    --brand-dark:#155447;
+    --brand-soft:#e7f3ef;
+    --ok:#15803d;
+    --ok-soft:#e8f6ec;
+    --check:#b45309;
+    --check-soft:#fdf1e3;
+    --danger:#b91c1c;
+    --radius:14px;
+    --shadow:0 6px 20px rgba(40,35,25,.07);
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  body{
+    margin:0;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    color:var(--ink);
+    background:var(--bg);
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    background:linear-gradient(135deg,#123f35,#1f6f5c);
+    color:#fff;
+    padding:20px 18px 22px;
+  }
+  .head-inner{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .logo{
+    width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.18);
+    display:grid;place-items:center;font-size:22px;flex:0 0 auto;
+  }
+  h1{font-size:20px;margin:0;letter-spacing:.2px}
+  .tagline{font-size:13px;opacity:.88;margin:3px 0 0}
+  main{max-width:1180px;margin:0 auto;padding:20px 16px 80px;display:grid;gap:18px}
+
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  .panel h2{
+    font-size:14px;margin:0;padding:14px 18px;border-bottom:1px solid var(--line);
+    letter-spacing:.3px;text-transform:uppercase;color:var(--brand-dark);
+  }
+  .panel-body{padding:16px 18px}
+
+  /* file pickers */
+  .pickers{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .picker{
+    display:block;border:1px dashed #c9c0af;border-radius:12px;padding:14px;background:#faf8f4;
+    cursor:pointer;transition:border-color .15s, background .15s;
+  }
+  .picker:hover{border-color:var(--brand);background:var(--brand-soft)}
+  .picker:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px rgba(31,111,92,.14)}
+  .pick-title{display:block;font-weight:800;font-size:14px}
+  .pick-sub{display:block;font-size:12px;color:var(--muted);margin:2px 0 10px}
+  .picker input[type="file"]{
+    display:block;width:100%;font:inherit;font-size:13px;color:var(--ink);
+    background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 9px;cursor:pointer;
+  }
+  .pick-file{display:block;font-size:12px;margin-top:8px;color:var(--ok);font-weight:600;word-break:break-word}
+  .pick-file.empty{color:var(--muted);font-weight:500}
+  .hint{font-size:12px;color:var(--muted);margin:12px 0 0}
+  .status{
+    margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--bg);
+    font-size:13px;color:var(--muted);line-height:1.45;
+  }
+  .status.ok{background:var(--ok-soft);color:var(--ok)}
+  .status.bad{background:#fdeaea;color:var(--danger)}
+
+  /* summary */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .card{
+    border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fbfaf7;
+  }
+  .card span{display:block;font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .card b{font-size:24px;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+  .card.ok b{color:var(--ok)}
+  .card.check b{color:var(--check)}
+
+  /* toolbar */
+  .toolbar{
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    padding:12px 18px;border-bottom:1px solid var(--line);background:#faf8f4;
+  }
+  .btn{
+    border:1px solid var(--brand);background:#fff;color:var(--brand-dark);
+    border-radius:10px;padding:9px 14px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;
+  }
+  .btn:hover{background:var(--brand-soft)}
+  .btn:active{transform:scale(.99)}
+  .btn[aria-pressed="true"]{background:var(--brand);color:#fff}
+  .toolbar .note{font-size:12px;color:var(--muted);line-height:1.4}
+
+  /* table */
+  .table-wrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;min-width:1020px;font-size:13px}
+  thead th{
+    position:sticky;top:0;background:#f1eee7;color:var(--ink);
+    text-align:left;font-size:11px;letter-spacing:.4px;text-transform:uppercase;
+    padding:10px 10px;border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  tbody td{padding:10px 10px;border-bottom:1px solid #efeae1;vertical-align:top;line-height:1.4}
+  tbody tr:last-child td{border-bottom:0}
+  td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  td.nowrap{white-space:nowrap}
+  .row-ok{background:#fff}
+  .row-check{background:#fffaf3}
+  .row-check td:first-child{box-shadow:inset 4px 0 0 var(--check)}
+  .row.reviewed{background:#f2f7f4}
+  .badge{
+    display:inline-block;padding:4px 9px;border-radius:20px;font-size:11px;font-weight:800;
+    letter-spacing:.5px;
+  }
+  .badge-ok{background:var(--ok-soft);color:var(--ok);border:1px solid #bfe3c8}
+  .badge-check{background:var(--check-soft);color:var(--check);border:1px solid #f0cfae}
+  .reasons{margin:0;padding-left:16px;font-size:12px;color:#7a3b0a;display:grid;gap:4px}
+  .muted{color:var(--muted)}
+  .review{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink);cursor:pointer;white-space:nowrap}
+  .review input{width:16px;height:16px;accent-color:var(--brand);cursor:pointer}
+  .review-cell{white-space:nowrap}
+  .only-check .row-ok{display:none}
+  .empty{padding:22px 18px;color:var(--muted);font-size:13px}
+
+  footer{max-width:1180px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:12px;line-height:1.5}
+  footer code{background:#eae5db;padding:1px 5px;border-radius:5px;font-size:11px}
+
+  @media (max-width:700px){
+    .pickers{grid-template-columns:1fr}
+    h1{font-size:18px}
+    .panel-body{padding:14px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-inner">
+    <div class="logo" aria-hidden="true">🧾</div>
+    <div>
+      <h1>Invoice Check — KhanaBox</h1>
+      <p class="tagline">Compare each supplier invoice with our purchase order. Every invoice gets OK or CHECK, with the reason.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="panel" aria-labelledby="step1">
+    <h2 id="step1">1. Choose the two CSV files</h2>
+    <div class="panel-body">
+      <div class="pickers">
+        <label class="picker" for="invoiceFile">
+          <span class="pick-title">invoices.csv</span>
+          <span class="pick-sub">Supplier invoices — 8 columns, 15 rows</span>
+          <input type="file" id="invoiceFile" accept=".csv,text/csv">
+          <span class="pick-file empty" id="invoiceFileInfo">No file chosen</span>
+        </label>
+        <label class="picker" for="poFile">
+          <span class="pick-title">purchase_orders.csv</span>
+          <span class="pick-sub">What we ordered — 6 columns, 10 POs</span>
+          <input type="file" id="poFile" accept=".csv,text/csv">
+          <span class="pick-file empty" id="poFileInfo">No file chosen</span>
+        </label>
+      </div>
+      <p class="hint">The files stay on this computer. Nothing is uploaded anywhere. You can pick the files in any order.</p>
+      <div class="status" id="loadStatus" role="status">Choose both CSV files to start.</div>
+    </div>
+  </section>
+
+  <section class="panel" id="summaryPanel" aria-labelledby="step2" hidden>
+    <h2 id="step2">2. Summary</h2>
+    <div class="panel-body">
+      <div class="cards">
+        <div class="card ok"><span>OK invoices</span><b id="okCount">0</b></div>
+        <div class="card check"><span>CHECK invoices</span><b id="checkCount">0</b></div>
+        <div class="card ok"><span>Total rupees of OK invoices</span><b id="okTotal">Rs 0</b></div>
+        <div class="card check"><span>Total rupees of CHECK invoices</span><b id="checkTotal">Rs 0</b></div>
+        <div class="card"><span>Reviewed by me</span><b id="reviewedCount">0 of 0</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="resultsPanel" aria-labelledby="step3" hidden>
+    <h2 id="step3">3. Invoices</h2>
+    <div class="toolbar">
+      <button type="button" class="btn" id="filterBtn" aria-pressed="false">Show only CHECK</button>
+      <span class="note">Verdicts are only OK or CHECK. A person makes the final decision on each invoice.</span>
+    </div>
+    <div class="table-wrap">
+      <table id="invoiceTable">
+        <thead>
+          <tr>
+            <th class="num">Row</th>
+            <th>Invoice no.</th>
+            <th>Date</th>
+            <th>Supplier</th>
+            <th>PO no.</th>
+            <th>Item</th>
+            <th class="num">Qty</th>
+            <th class="num">Unit price</th>
+            <th class="num">Total</th>
+            <th>Verdict</th>
+            <th>Reason(s)</th>
+            <th>Reviewed</th>
+          </tr>
+        </thead>
+        <tbody id="invoiceBody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="emptyNote" hidden>No invoices to show.</div>
+  </section>
+</main>
+
+<footer>
+  <p>How it works: the page reads <code>invoices.csv</code> and <code>purchase_orders.csv</code> with a quote-aware CSV parser. It checks the total, the PO price, the supplier and item, the quantity billed against the PO, missing POs and duplicates. It never changes the CSV files.</p>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ======================================================================
+  // RULES START — pure functions, no DOM, also run by the node test harness
+  // ======================================================================
+
+  // Quote-aware CSV parser: handles "18,000", escaped quotes ("") and CRLF.
+  function parseCSV(text){
+    const src = String(text == null ? "" : text).replace(/^\uFEFF/, "");
+    const rows = [];
+    let row = [];
+    let field = "";
+    let inQuotes = false;
+    let started = false;
+
+    for (let i = 0; i < src.length; i++){
+      const ch = src[i];
+      if (inQuotes){
+        if (ch === '"'){
+          if (src[i + 1] === '"'){ field += '"'; i++; }
+          else { inQuotes = false; }
+        } else {
+          field += ch;
+        }
+      } else if (ch === '"'){
+        inQuotes = true;
+        started = true;
+      } else if (ch === ","){
+        row.push(field);
+        field = "";
+        started = true;
+      } else if (ch === "\n"){
+        if (started || field !== "" || row.length){
+          row.push(field);
+          rows.push(row);
+        }
+        row = [];
+        field = "";
+        started = false;
+      } else if (ch === "\r"){
+        // ignore: the following \n ends the row
+      } else {
+        field += ch;
+        started = true;
+      }
+    }
+    if (started || field !== "" || row.length){
+      row.push(field);
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  // Turn a CSV file into objects using the first row as headers.
+  function parseTable(text){
+    const table = parseCSV(text);
+    if (!table.length) return [];
+    const headers = table[0].map(function(h){ return String(h).trim().toLowerCase(); });
+    return table.slice(1)
+      .filter(function(r){
+        return r.some(function(c){ return String(c).trim() !== ""; });
+      })
+      .map(function(r){
+        const obj = {};
+        headers.forEach(function(h, i){
+          obj[h] = r[i] === undefined ? "" : String(r[i]).trim();
+        });
+        return obj;
+      });
+  }
+
+  // "18,000" -> 18000, "Rs 7,500" -> 7500, "" -> NaN
+  function parseNumber(value){
+    if (typeof value === "number") return value;
+    const cleaned = String(value == null ? "" : value)
+      .replace(/[\u00A0\s]/g, "")
+      .replace(/rs\.?/gi, "")
+      .replace(/,/g, "")
+      .replace(/["']/g, "");
+    if (cleaned === "") return NaN;
+    return Number(cleaned);
+  }
+
+  function normText(value){
+    return String(value == null ? "" : value).trim().replace(/\s+/g, " ").toLowerCase();
+  }
+  function normCode(value){
+    return String(value == null ? "" : value).trim().toUpperCase();
+  }
+  function round2(n){
+    return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+  }
+  function money(n){
+    const num = round2(n);
+    if (!isFinite(num)) return "—";
+    const sign = num < 0 ? "− " : "";
+    const parts = Math.abs(num).toFixed(2).split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    const body = parts[1] === "00" ? parts[0] : parts[0] + "." + parts[1];
+    return sign + "Rs " + body;
+  }
+
+  function makeResult(inv, reasons){
+    return {
+      rowNo: inv.rowNo,
+      invoice_no: inv.invoice_no,
+      date: inv.date,
+      supplier: inv.supplier,
+      po_no: inv.po_no,
+      item: inv.item,
+      qty: inv.qty,
+      unit_price: inv.unit_price,
+      total: inv.total,
+      verdict: reasons.length ? "CHECK" : "OK",
+      reasons: reasons
+    };
+  }
+
+  // Main rule: takes both CSV texts, returns all 15 verdicts and the summary.
+  function checkInvoices(invoiceCsvText, poCsvText){
+    const invoiceRows = parseTable(invoiceCsvText);
+    const poRows = parseTable(poCsvText);
+
+    const poByNo = new Map();
+    poRows.forEach(function(p){
+      const no = normCode(p.po_no);
+      if (!no) return;
+      poByNo.set(no, {
+        po_no: no,
+        supplier: p.supplier || "",
+        item: p.item || "",
+        qty: parseNumber(p.qty),
+        unit_price: parseNumber(p.unit_price),
+        po_type: normCode(p.po_type) || "ONE-TIME"
+      });
+    });
+
+    const invoices = invoiceRows.map(function(r, i){
+      return {
+        rowNo: i + 1,
+        invoice_no: r.invoice_no || "",
+        date: r.date || "",
+        supplier: r.supplier || "",
+        po_no: r.po_no || "",
+        item: r.item || "",
+        qty: parseNumber(r.qty),
+        unit_price: parseNumber(r.unit_price),
+        total: parseNumber(r.total)
+      };
+    });
+
+    // Duplicate rule, in file order: the first row stays as it is, a later
+    // row that repeats the invoice number or the full fingerprint is a duplicate.
+    // MONTHLY POs across different months have a different date, so they are
+    // not duplicates; partial deliveries have their own invoice number and
+    // their own qty/date, so they are not duplicates either.
+    const seenInvoiceNo = new Map();
+    const seenFingerprint = new Map();
+    const duplicateOf = new Map();
+
+    invoices.forEach(function(inv, i){
+      const no = normCode(inv.invoice_no);
+      const fingerprint = [
+        normCode(inv.po_no),
+        normText(inv.date),
+        normText(inv.item),
+        inv.qty,
+        inv.unit_price,
+        inv.total
+      ].join("|");
+
+      if (no && seenInvoiceNo.has(no)){
+        duplicateOf.set(i, { rowNo: seenInvoiceNo.get(no), kind: "invoice_no" });
+        return;
+      }
+      if (seenFingerprint.has(fingerprint)){
+        duplicateOf.set(i, { rowNo: seenFingerprint.get(fingerprint), kind: "same_details" });
+        return;
+      }
+      if (no) seenInvoiceNo.set(no, inv.rowNo);
+      seenFingerprint.set(fingerprint, inv.rowNo);
+    });
+
+    // Running qty per ONE-TIME PO. Duplicate rows are skipped: they are not a
+    // second delivery, they are the same bill typed again.
+    const runningQty = new Map();
+
+    const results = invoices.map(function(inv, i){
+      const reasons = [];
+      const dup = duplicateOf.get(i);
+
+      if (dup){
+        reasons.push(dup.kind === "invoice_no"
+          ? "Duplicate invoice: invoice no " + inv.invoice_no + " is already on row " + dup.rowNo + "."
+          : "Duplicate invoice: same PO no, date, item, qty, unit price and total as row " + dup.rowNo + ".");
+        return makeResult(inv, reasons);
+      }
+
+      // 1. Arithmetic: total must be qty x unit price.
+      if (!isFinite(inv.qty) || inv.qty <= 0){
+        reasons.push("Qty is missing or not a valid number.");
+      }
+      if (!isFinite(inv.unit_price) || inv.unit_price < 0){
+        reasons.push("Unit price is missing or not a valid number.");
+      }
+      if (!isFinite(inv.total)){
+        reasons.push("Total is missing or not a valid number.");
+      } else if (isFinite(inv.qty) && isFinite(inv.unit_price)){
+        const expected = round2(inv.qty * inv.unit_price);
+        if (Math.abs(round2(inv.total) - expected) > 0.005){
+          reasons.push("Total is wrong: qty " + inv.qty + " x unit price " + money(inv.unit_price) +
+            " = " + money(expected) + ", but the invoice total is " + money(inv.total) + ".");
+        }
+      }
+
+      // 2. PO must exist.
+      const poNo = normCode(inv.po_no);
+      const po = poByNo.get(poNo);
+      if (!po){
+        reasons.push("PO " + (poNo || "(blank)") + " does not exist in purchase_orders.csv.");
+        return makeResult(inv, reasons);
+      }
+
+      // 3. Price, supplier, item must match the PO.
+      if (isFinite(inv.unit_price) && isFinite(po.unit_price) &&
+          Math.abs(inv.unit_price - po.unit_price) > 0.005){
+        reasons.push("Unit price is different from the PO: invoice " + money(inv.unit_price) +
+          " vs PO " + money(po.unit_price) + ".");
+      }
+      if (normText(inv.supplier) !== normText(po.supplier)){
+        reasons.push("Supplier is different from the PO: invoice \"" + inv.supplier +
+          "\" vs PO \"" + po.supplier + "\".");
+      }
+      if (normText(inv.item) !== normText(po.item)){
+        reasons.push("Item is different from the PO: invoice \"" + inv.item +
+          "\" vs PO \"" + po.item + "\".");
+      }
+
+      // 4. Qty billed vs PO qty. ONE-TIME POs allow partial deliveries while
+      // the running total stays inside the ordered qty. MONTHLY POs are
+      // services billed every month, so their qty is not added up across months.
+      if (po.po_type !== "MONTHLY" && isFinite(inv.qty) && inv.qty > 0){
+        const before = runningQty.get(poNo) || 0;
+        const after = before + inv.qty;
+        runningQty.set(poNo, after);
+        if (isFinite(po.qty) && after > po.qty){
+          reasons.push("Billed more than ordered: this invoice has qty " + inv.qty +
+            ", running total for " + poNo + " is " + after + " but the PO qty is " +
+            po.qty + " (" + po.po_type + ").");
+        }
+      }
+
+      return makeResult(inv, reasons);
+    });
+
+    let okCount = 0;
+    let checkCount = 0;
+    let okTotal = 0;
+    let checkTotal = 0;
+    results.forEach(function(r){
+      if (r.verdict === "OK"){
+        okCount++;
+        if (isFinite(r.total)) okTotal += r.total;
+      } else {
+        checkCount++;
+        if (isFinite(r.total)) checkTotal += r.total;
+      }
+    });
+
+    return {
+      results: results,
+      summary: {
+        invoiceCount: results.length,
+        okCount: okCount,
+        checkCount: checkCount,
+        okTotal: round2(okTotal),
+        checkTotal: round2(checkTotal)
+      }
+    };
+  }
+
+  const InvoiceRules = {
+    parseCSV: parseCSV,
+    parseTable: parseTable,
+    parseNumber: parseNumber,
+    checkInvoices: checkInvoices,
+    money: money
+  };
+  if (typeof window !== "undefined") window.InvoiceRules = InvoiceRules;
+  if (typeof globalThis !== "undefined") globalThis.InvoiceRules = InvoiceRules;
+  if (typeof module !== "undefined" && module.exports) module.exports = InvoiceRules;
+
+  // ======================================================================
+  // RULES END
+  // ======================================================================
+
+  if (typeof document === "undefined") return; // node test harness: rules only
+
+  const $ = function(id){ return document.getElementById(id); };
+  const moneyFmt = InvoiceRules.money;
+
+  const state = {
+    invoicesText: "",
+    poText: "",
+    invoicesName: "",
+    poName: "",
+    data: null,
+    showOnlyCheck: false,
+    reviewed: new Set()
+  };
+
+  function escapeHtml(value){
+    return String(value).replace(/[&<>"']/g, function(c){
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function fmtQty(n){
+    return isFinite(n) ? String(n) : "—";
+  }
+  function fmtMoney(n){
+    return isFinite(n) ? moneyFmt(n) : "—";
+  }
+  function setStatus(text, kind){
+    const el = $("loadStatus");
+    el.textContent = text;
+    el.className = "status" + (kind ? " " + kind : "");
+  }
+  function setFileInfo(kind, label){
+    const el = kind === "invoices" ? $("invoiceFileInfo") : $("poFileInfo");
+    if (label){
+      el.textContent = label;
+      el.className = "pick-file";
+    } else {
+      el.textContent = "No file chosen";
+      el.className = "pick-file empty";
+    }
+  }
+
+  function updateReviewedCount(){
+    if (!state.data) return;
+    const checkRowNos = state.data.results
+      .filter(function(r){ return r.verdict === "CHECK"; })
+      .map(function(r){ return r.rowNo; });
+    let reviewed = 0;
+    checkRowNos.forEach(function(n){ if (state.reviewed.has(n)) reviewed++; });
+    $("reviewedCount").textContent = reviewed + " of " + checkRowNos.length;
+  }
+
+  function render(){
+    const data = state.data;
+    if (!data){
+      $("summaryPanel").hidden = true;
+      $("resultsPanel").hidden = true;
+      return;
+    }
+
+    $("okCount").textContent = String(data.summary.okCount);
+    $("checkCount").textContent = String(data.summary.checkCount);
+    $("okTotal").textContent = moneyFmt(data.summary.okTotal);
+    $("checkTotal").textContent = moneyFmt(data.summary.checkTotal);
+    $("summaryPanel").hidden = false;
+    $("resultsPanel").hidden = false;
+
+    const body = $("invoiceBody");
+    body.innerHTML = data.results.map(function(r){
+      const isCheck = r.verdict === "CHECK";
+      const reviewed = state.reviewed.has(r.rowNo);
+      const reasonsHtml = r.reasons.length
+        ? '<ul class="reasons">' + r.reasons.map(function(x){
+            return "<li>" + escapeHtml(x) + "</li>";
+          }).join("") + "</ul>"
+        : '<span class="muted">—</span>';
+      const reviewHtml = isCheck
+        ? '<label class="review"><input type="checkbox" class="review-box" data-row="' + r.rowNo + '"' +
+          (reviewed ? " checked" : "") + '> <span>Reviewed by me</span></label>'
+        : '<span class="muted">—</span>';
+
+      return '<tr class="row ' + (isCheck ? "row-check" : "row-ok") + (reviewed ? " reviewed" : "") +
+        '" data-row="' + r.rowNo + '">' +
+        '<td class="num">' + r.rowNo + '</td>' +
+        '<td class="nowrap">' + escapeHtml(r.invoice_no) + '</td>' +
+        '<td class="nowrap">' + escapeHtml(r.date) + '</td>' +
+        '<td>' + escapeHtml(r.supplier) + '</td>' +
+        '<td class="nowrap">' + escapeHtml(r.po_no) + '</td>' +
+        '<td>' + escapeHtml(r.item) + '</td>' +
+        '<td class="num">' + fmtQty(r.qty) + '</td>' +
+        '<td class="num">' + fmtMoney(r.unit_price) + '</td>' +
+        '<td class="num">' + fmtMoney(r.total) + '</td>' +
+        '<td><span class="badge ' + (isCheck ? "badge-check" : "badge-ok") + '">' + r.verdict + '</span></td>' +
+        '<td>' + reasonsHtml + '</td>' +
+        '<td class="review-cell">' + reviewHtml + '</td>' +
+        '</tr>';
+    }).join("");
+
+    $("emptyNote").hidden = data.results.length !== 0;
+    updateReviewedCount();
+  }
+
+  function refreshStatus(){
+    const invLoaded = !!state.invoicesText;
+    const poLoaded = !!state.poText;
+    if (invLoaded && poLoaded && state.data){
+      const s = state.data.summary;
+      setStatus("Loaded " + s.invoiceCount + " invoices and checked them against the POs: " +
+        s.okCount + " OK, " + s.checkCount + " CHECK. Total of OK invoices: " +
+        moneyFmt(s.okTotal) + ".", "ok");
+    } else if (invLoaded && poLoaded){
+      setStatus("Both files loaded, but the check could not run. Please re-pick the CSV files.", "bad");
+    } else if (invLoaded){
+      setStatus("Loaded invoices.csv (" + state.invoicesName + "). Now choose purchase_orders.csv.", "ok");
+    } else if (poLoaded){
+      setStatus("Loaded purchase_orders.csv (" + state.poName + "). Now choose invoices.csv.", "ok");
+    } else {
+      setStatus("Choose both CSV files to start.", "");
+    }
+  }
+
+  function runCheck(){
+    state.data = null;
+    if (state.invoicesText && state.poText){
+      try {
+        state.data = InvoiceRules.checkInvoices(state.invoicesText, state.poText);
+      } catch (err){
+        setStatus("Could not read the CSV files: " + err.message, "bad");
+        render();
+        return;
+      }
+    }
+    render();
+    refreshStatus();
+  }
+
+  function handleFile(input){
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onerror = function(){
+      setStatus("Could not open " + file.name + ". Please try again.", "bad");
+    };
+    reader.onload = function(){
+      const text = String(reader.result || "");
+      let headers = [];
+      try {
+        const table = InvoiceRules.parseCSV(text);
+        headers = (table[0] || []).map(function(h){ return String(h).trim().toLowerCase(); });
+      } catch (err){
+        setStatus("Could not read " + file.name + " as CSV.", "bad");
+        return;
+      }
+      const hasInvoiceNo = headers.indexOf("invoice_no") !== -1;
+      const hasPoType = headers.indexOf("po_type") !== -1;
+      const hasPoNo = headers.indexOf("po_no") !== -1;
+
+      if (hasInvoiceNo){
+        state.invoicesText = text;
+        state.invoicesName = file.name;
+        const rows = InvoiceRules.parseTable(text).length;
+        setFileInfo("invoices", file.name + " — " + rows + " rows loaded");
+      } else if (hasPoNo && (hasPoType || !hasInvoiceNo)){
+        state.poText = text;
+        state.poName = file.name;
+        const rows = InvoiceRules.parseTable(text).length;
+        setFileInfo("po", file.name + " — " + rows + " rows loaded");
+      } else {
+        setStatus(file.name + " does not look like invoices.csv or purchase_orders.csv " +
+          "(it needs an invoice_no column or a po_no column).", "bad");
+        return;
+      }
+      runCheck();
+    };
+    reader.readAsText(file);
+  }
+
+  $("invoiceFile").addEventListener("change", function(e){ handleFile(e.target); });
+  $("poFile").addEventListener("change", function(e){ handleFile(e.target); });
+
+  $("invoiceBody").addEventListener("change", function(e){
+    const box = e.target.closest ? e.target.closest(".review-box") : null;
+    if (!box) return;
+    const rowNo = Number(box.getAttribute("data-row"));
+    if (box.checked) state.reviewed.add(rowNo);
+    else state.reviewed.delete(rowNo);
+    const tr = box.closest("tr");
+    if (tr) tr.classList.toggle("reviewed", box.checked);
+    updateReviewedCount();
+  });
+
+  $("filterBtn").addEventListener("click", function(){
+    state.showOnlyCheck = !state.showOnlyCheck;
+    const btn = $("filterBtn");
+    btn.setAttribute("aria-pressed", state.showOnlyCheck ? "true" : "false");
+    btn.textContent = state.showOnlyCheck ? "Show all invoices" : "Show only CHECK";
+    $("invoiceTable").classList.toggle("only-check", state.showOnlyCheck);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

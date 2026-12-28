@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket Desk — KhanaBox Support</title>
+<style>
+  :root{
+    --bg:#f3f2f7;
+    --surface:#ffffff;
+    --ink:#1d2433;
+    --muted:#667085;
+    --line:#e0ddea;
+    --brand:#4c3d8f;
+    --brand-dark:#362a6b;
+    --brand-soft:#efeafd;
+    --high:#b91c1c;
+    --high-soft:#fdeaea;
+    --medium:#b45309;
+    --medium-soft:#fdf1e3;
+    --low:#15803d;
+    --low-soft:#e8f6ec;
+    --human:#6d28d9;
+    --human-soft:#f1eafe;
+    --radius:14px;
+    --shadow:0 6px 20px rgba(35,30,60,.07);
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  body{
+    margin:0;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    color:var(--ink);
+    background:var(--bg);
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    background:linear-gradient(135deg,#2a2154,#4c3d8f);
+    color:#fff;
+    padding:20px 18px 22px;
+  }
+  .head-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .logo{
+    width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.18);
+    display:grid;place-items:center;font-size:22px;flex:0 0 auto;
+  }
+  h1{font-size:20px;margin:0;letter-spacing:.2px}
+  .tagline{font-size:13px;opacity:.9;margin:3px 0 0;line-height:1.4}
+  main{max-width:1200px;margin:0 auto;padding:20px 16px 80px;display:grid;gap:18px}
+
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  .panel h2{
+    font-size:14px;margin:0;padding:14px 18px;border-bottom:1px solid var(--line);
+    letter-spacing:.3px;text-transform:uppercase;color:var(--brand-dark);
+  }
+  .panel-body{padding:16px 18px}
+  .panel-note{
+    margin:0;padding:12px 18px;font-size:12px;line-height:1.5;color:var(--muted);
+    background:#faf9fd;border-bottom:1px solid var(--line);
+  }
+
+  /* picker */
+  .picker{
+    display:block;border:1px dashed #c7c1dd;border-radius:12px;padding:14px;background:#faf9fd;
+    cursor:pointer;transition:border-color .15s, background .15s;max-width:520px;
+  }
+  .picker:hover{border-color:var(--brand);background:var(--brand-soft)}
+  .picker:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px rgba(76,61,143,.14)}
+  .pick-title{display:block;font-weight:800;font-size:14px}
+  .pick-sub{display:block;font-size:12px;color:var(--muted);margin:2px 0 10px}
+  .picker input[type="file"]{
+    display:block;width:100%;font:inherit;font-size:13px;color:var(--ink);
+    background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 9px;cursor:pointer;
+  }
+  .pick-file{display:block;font-size:12px;margin-top:8px;color:var(--low);font-weight:600;word-break:break-word}
+  .pick-file.empty{color:var(--muted);font-weight:500}
+  .hint{font-size:12px;color:var(--muted);margin:12px 0 0;line-height:1.5}
+  .status{
+    margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--bg);
+    font-size:13px;color:var(--muted);line-height:1.45;
+  }
+  .status.ok{background:var(--low-soft);color:var(--low)}
+  .status.bad{background:#fdeaea;color:var(--high)}
+
+  /* summary */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fbfafd}
+  .card span{display:block;font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .card b{font-size:24px;font-variant-numeric:tabular-nums}
+  .card.high b{color:var(--high)}
+  .card.med b{color:var(--medium)}
+  .card.low b{color:var(--low)}
+  .card.human b{color:var(--human)}
+
+  /* badges */
+  .badge{display:inline-block;padding:4px 9px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:.5px;white-space:nowrap}
+  .badge-high{background:var(--high-soft);color:var(--high);border:1px solid #f2bcbc}
+  .badge-medium{background:var(--medium-soft);color:var(--medium);border:1px solid #f0cfae}
+  .badge-low{background:var(--low-soft);color:var(--low);border:1px solid #bfe3c8}
+  .badge-human{background:var(--human-soft);color:var(--human);border:1px solid #d8c6fb}
+  .badge-sensitive{background:#eef2f6;color:#475467;border:1px solid #cfd8e3;margin-left:6px}
+  .muted{color:var(--muted)}
+
+  /* human queue */
+  .queue{display:grid;gap:12px;padding:16px 18px}
+  .queue-item{
+    border:1px solid #ddd3f4;border-left:5px solid var(--human);border-radius:12px;
+    padding:14px 16px;background:#fbf9ff;
+  }
+  .queue-item.q-high{border-left-color:var(--high);background:#fffafa}
+  .q-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+  .q-head .tid{font-weight:800;font-size:13px;color:var(--brand-dark)}
+  .q-head .name{font-size:13px;color:var(--muted);margin-right:4px}
+  .q-msg{margin:0 0 8px;font-size:14px;line-height:1.5;background:#fff;border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+  .q-meta{margin:3px 0;font-size:12px;color:var(--muted);line-height:1.45}
+  .q-meta b{color:var(--ink)}
+  .q-refund{margin:7px 0 0;font-size:12px;color:var(--medium);background:var(--medium-soft);border-radius:8px;padding:7px 10px;line-height:1.45}
+  .reply{margin-top:9px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+  .reply p{margin:6px 0 0;font-size:12px;line-height:1.5;color:#3d4757}
+  .label{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.2px;padding:3px 8px;border-radius:20px}
+  .label-auto{background:#e8f1ff;color:#1d4ed8;border:1px solid #c4d8fb}
+  .label-human{background:var(--human-soft);color:var(--human);border:1px solid #d8c6fb}
+  .empty{padding:18px;color:var(--muted);font-size:13px}
+
+  /* tester */
+  .test-row{display:flex;gap:10px;align-items:flex-start;margin-top:10px}
+  .test-row textarea{
+    flex:1;min-height:64px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+    font:inherit;font-size:14px;color:var(--ink);resize:vertical;outline:none;background:#fff;
+  }
+  .test-row textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(76,61,143,.12)}
+  .btn{
+    border:0;border-radius:10px;padding:11px 15px;font:inherit;font-weight:800;font-size:13px;
+    background:var(--brand);color:#fff;cursor:pointer;white-space:nowrap;
+  }
+  .btn:hover{background:var(--brand-dark)}
+  .btn:active{transform:scale(.99)}
+  .test-result{
+    margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fbfafd;
+  }
+  .test-result h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--brand-dark)}
+  .test-result .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;align-items:center}
+  .test-result .msg{font-size:14px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:9px 11px;line-height:1.5;margin:0 0 10px;white-space:pre-wrap;word-break:break-word}
+  .kv{font-size:12px;color:var(--muted);margin:3px 0;line-height:1.45}
+  .kv b{color:var(--ink)}
+
+  /* table */
+  .table-wrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;min-width:1120px;font-size:13px}
+  thead th{
+    position:sticky;top:0;background:#efecf6;color:var(--ink);text-align:left;
+    font-size:11px;letter-spacing:.4px;text-transform:uppercase;padding:10px 10px;
+    border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  tbody td{padding:10px 10px;border-bottom:1px solid #ede9f3;vertical-align:top;line-height:1.45}
+  tbody tr:last-child td{border-bottom:0}
+  .row-human{background:#fbf9ff}
+  td.nowrap{white-space:nowrap}
+  td.msg-cell{min-width:240px;max-width:330px}
+  td.reply-cell{min-width:270px;max-width:340px}
+  td.reply-cell .reply{margin-top:0}
+  .refund-note{font-size:11px;color:var(--medium);margin-top:5px;line-height:1.4}
+  #ticketBody .msg-line{word-break:break-word}
+  .refund-cell{white-space:nowrap;font-variant-numeric:tabular-nums}
+
+  footer{max-width:1200px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:12px;line-height:1.5}
+  footer code{background:#e9e6f2;padding:1px 5px;border-radius:5px;font-size:11px}
+
+  @media (max-width:700px){
+    h1{font-size:18px}
+    .panel-body{padding:14px}
+    .test-row{flex-direction:column;align-items:stretch}
+    .queue{padding:14px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-inner">
+    <div class="logo" aria-hidden="true">🎫</div>
+    <div>
+      <h1>Ticket Desk — KhanaBox Support</h1>
+      <p class="tagline">Rule-based sorting for customer messages in English and Roman Urdu. No AI inside. When the app is not sure, a person gets the ticket.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="panel" aria-labelledby="step1">
+    <h2 id="step1">1. Choose tickets.csv</h2>
+    <div class="panel-body">
+      <label class="picker" for="ticketFile">
+        <span class="pick-title">tickets.csv</span>
+        <span class="pick-sub">ticket, customer, message, refund_asked — 20 rows</span>
+        <input type="file" id="ticketFile" accept=".csv,text/csv">
+        <span class="pick-file empty" id="fileInfo">No file chosen</span>
+      </label>
+      <p class="hint">OTPs and card numbers are hidden on screen. The app never asks for them. The file stays on this computer.</p>
+      <div class="status" id="loadStatus" role="status">Choose tickets.csv to see the sorted tickets.</div>
+    </div>
+  </section>
+
+  <section class="panel" id="summaryPanel" aria-labelledby="step2" hidden>
+    <h2 id="step2">2. Summary</h2>
+    <div class="panel-body">
+      <div class="cards">
+        <div class="card"><span>All tickets</span><b id="totalCount">0</b></div>
+        <div class="card high"><span>High urgency</span><b id="highCount">0</b></div>
+        <div class="card med"><span>Medium urgency</span><b id="medCount">0</b></div>
+        <div class="card low"><span>Low urgency</span><b id="lowCount">0</b></div>
+        <div class="card human"><span>Human queue</span><b id="humanCount">0</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="humanPanel" aria-labelledby="step3" hidden>
+    <h2 id="step3">3. Human queue — health and unsure tickets</h2>
+    <p class="panel-note">
+      Health and safety tickets and unsure ("Needs human") tickets are kept here. A person must read and reply to them.
+      Health tickets show a short acknowledgement with the label "Human replies"; a person sends the real reply.
+      A refund mention is still put in the right band (manager above Rs 2,000, support agent up to Rs 2,000), but the app never moves money and never confirms a refund.
+    </p>
+    <div class="queue" id="humanQueue"></div>
+  </section>
+
+  <section class="panel" id="ticketsPanel" aria-labelledby="step4" hidden>
+    <h2 id="step4">4. All tickets — High urgency first</h2>
+    <div class="table-wrap">
+      <table id="ticketTable">
+        <thead>
+          <tr>
+            <th>Ticket</th>
+            <th>Customer</th>
+            <th>Message (OTP / card hidden)</th>
+            <th>Type</th>
+            <th>Urgency</th>
+            <th>Refund asked</th>
+            <th>Handled by</th>
+            <th>Reply (not sent — demo)</th>
+          </tr>
+        </thead>
+        <tbody id="ticketBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="testPanel" aria-labelledby="step5">
+    <h2 id="step5">5. Try a message yourself</h2>
+    <div class="panel-body">
+      <label class="pick-title" for="testInput" style="font-size:13px">Type a customer message (English or Roman Urdu, spelling mistakes are fine)</label>
+      <div class="test-row">
+        <textarea id="testInput" rows="2" placeholder="e.g. Biryani mein se plastic nikla hai"></textarea>
+        <button type="button" class="btn" id="testBtn">Sort this message</button>
+      </div>
+      <div class="test-result" id="testResult" hidden></div>
+      <p class="hint">Rules only — no AI. If no rule matches, the app chooses "Needs human" instead of guessing. Nothing is sent anywhere.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>How it works: the page reads <code>tickets.csv</code>, masks OTPs and card-like numbers, then sorts each message with keyword and phrase rules that look only at the message text. High urgency is shown first, health and unsure tickets go to the Human queue, refunds above Rs 2,000 go to the manager and other refunds go to a support agent. This is a demo: labels show what would happen, nothing is sent and no money moves.</p>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ======================================================================
+  // RULES START — pure functions, no DOM, also run by the node test harness
+  // ======================================================================
+
+  const TYPES = {
+    HEALTH: "Health and safety",
+    DELIVERY: "Delivery",
+    ITEM: "Wrong or missing item",
+    QUALITY: "Food quality",
+    PAYMENT: "Payment or refund",
+    QUESTION: "Question or thanks",
+    HUMAN: "Needs human"
+  };
+
+  const URGENCY = { HIGH: "High", MEDIUM: "Medium", LOW: "Low" };
+
+  const HEALTH_WORDS = [
+    "allergy", "allergic", "alergy", "alergic", "allergen", "allergi",
+    "peanut", "peanuts", "nut", "nuts",
+    "plastic", "glass", "kanch", "stone", "kankar", "metal", "iron", "wire", "baal", "hair",
+    "poison", "poisoning", "poisoned", "toxic", "chemical",
+    "tabiyat", "tabiat", "tabiyt", "tabiyat kharab", "tabiat kharab", "sehat", "sehat kharab",
+    "bimar", "beemar", "bimari", "bemari",
+    "ulti", "vomit", "vomiting", "vomited", "dast", "diarrhea", "diarrhoea", "loose motion",
+    "sick", "ill", "illness", "fever", "bukhar", "hospital", "doctor", "dawai", "medicine",
+    "dard", "stomach", "pait", "pet", "choking", "choke", "saans", "breath", "breathing",
+    "bleeding", "khoon", "injury", "danger", "dangerous", "emergency", "ambulance", "unconscious", "behosh",
+    "bachay", "bacha", "bachcha", "bachche", "baby", "child", "kid"
+  ];
+
+  const PAYMENT_WORDS = [
+    "refund", "refunds", "refnd", "refun", "rafund", "refand", "refud",
+    "paise", "paisa", "pesa", "rupay", "rupaye", "rupees", "money",
+    "wapas", "wapis", "paise wapas", "money back", "return my money", "back my money",
+    "payment", "paymnt", "paymen", "pay", "payments",
+    "kat gayi", "kat gaya", "katt gayi", "deduct", "deducted", "charged", "charge", "charges",
+    "overcharge", "double charge", "extra charge", "delivery charge",
+    "bill", "total", "amount", "cancel", "cancelled", "canceled", "cancel kar", "cancel my order", "order cancel",
+    "transaction", "failed transaction", "vasool", "vasooli"
+  ];
+
+  const REFUND_WORDS = [
+    "refund", "refunds", "refnd", "refun", "rafund", "refand", "refud",
+    "paise wapas", "paise wapis", "money back", "return my money", "wapas", "wapis"
+  ];
+
+  const DELIVERY_WORDS = [
+    "late", "late hai", "late ho", "late aaya", "late aayi", "delay", "delayed",
+    "der", "der se", "der ho", "deri",
+    "kab aayega", "kab ayega", "kab tak aayega", "kab tak ayega", "kab milega",
+    "where is my order", "where is my delivery", "order kahan", "order kahan hai",
+    "not arrived", "not delivered", "order nahi aaya", "order nahi aayi",
+    "abhi tak nahi aaya", "abhi tak nahi aayi", "khana nahi aaya",
+    "still waiting", "waiting", "intezar", "intezaar",
+    "rider", "rasta", "raasta", "bhool gaya", "bhool gaya hai", "bhoole", "bhola",
+    "lost", "gum ho gaya", "gum",
+    "tracking", "track", "track kar", "order status", "delivery status",
+    "45 minute", "2 hours", "1 ghanta", "ghanta late", "hour late", "hours late",
+    "minutes late", "minute late"
+  ];
+
+  const ITEM_WORDS = [
+    "missing", "missng", "mising", "misssing", "missin", "missing tha",
+    "not received", "didn't receive", "did not receive", "not got",
+    "nahi mila", "nahi mili", "nahi mile", "nahi milay", "nahi mila tha",
+    "got only", "only 1", "only one", "just 1", "sirf ek", "sirf 1", "sirf aik",
+    "kam tha", "kamm tha", "kam aaya", "kamm aaya", "adhoora", "adhura", "incomplete", "half order",
+    "wrong", "wrong item", "wrong dish", "wrong order", "galat", "ghalat", "galat order",
+    "instead", "ki jagah", "ki jagha", "jagah", "jagha", "different dish", "different item", "doosri dish",
+    "extra item", "not in the bag", "bag mein nahi"
+  ];
+
+  const QUALITY_WORDS = [
+    "thanda", "thnda", "thanda tha", "cold", "cold food", "khana thanda",
+    "maza nahi", "maza nai", "maza nahi aaya", "maza nahi aya",
+    "taste", "bad taste", "tasteless", "bekar", "bakar",
+    "stale", "basi", "baasi", "soggy", "gila", "watery", "patla",
+    "salty", "namak zyada", "teekha", "burnt", "jala", "jal gaya",
+    "raw", "kacha", "kaccha", "hard", "sakht", "quality", "quality kharab",
+    "kharab khana", "khana kharab", "bad food", "food bad", "spoiled", "spoil",
+    "smell", "badboo", "boo", "rotten", "sara hua", "ganda",
+    "khana acha nahi", "not fresh", "fresh nahi", "taza nahi"
+  ];
+
+  const QUESTION_WORDS = [
+    "do you", "do u", "are you", "is it", "can i", "can you", "could you",
+    "how much", "how long", "how many", "what time", "what are your",
+    "where are you", "when are you", "do you deliver", "do you have",
+    "kya aap", "kya ap", "kya tum", "kya delivery", "kya aap log",
+    "open ho", "open hain", "khulay", "khule", "khulta", "khulti",
+    "timing", "timings", "opening hours", "opening time", "closing time", "band kab", "band hote",
+    "eid", "sunday", "holiday", "address", "location", "menu", "rate list", "price list",
+    "kitne ka", "kitna hai"
+  ];
+
+  const THANKS_WORDS = [
+    "thanks", "thank", "thank you", "thankyou", "thnx", "thx",
+    "shukriya", "shukria", "shukriyah", "jazak", "meherbani", "meharbani",
+    "great service", "good service", "nice service", "great food", "love it", "loved it",
+    "awesome", "wow", "nice", "mubarak", "congrats"
+  ];
+
+  function normalise(text){
+    return String(text == null ? "" : text)
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"')
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  }
+
+  function escapeRegExp(value){
+    return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  // Returns the first matching phrase, or null. Single words must match a whole word.
+  function hasAny(text, phrases){
+    for (let i = 0; i < phrases.length; i++){
+      const p = phrases[i];
+      if (p.indexOf(" ") !== -1 || p.indexOf("-") !== -1 || p.indexOf("'") !== -1){
+        if (text.indexOf(p) !== -1) return p;
+      } else {
+        const re = new RegExp("(^|[^a-z0-9])" + escapeRegExp(p) + "([^a-z0-9]|$)");
+        if (re.test(text)) return p;
+      }
+    }
+    return null;
+  }
+
+  // "Refund nahi chahiye" must not be read as a refund request.
+  function stripNegatedRefunds(text){
+    return String(text)
+      .replace(/(refund|refnd|refun|rafund|refand)\s+(nahi|nai|nhi|na|mat)\s*(chahiye|chahye|chahie|cahiye)?/g, " ")
+      .replace(/(nahi|nai|nhi)\s+(refund|refnd|refun|rafund|refand)\s*(chahiye|chahye|chahie)?/g, " ")
+      .replace(/no\s+refund/g, " ")
+      .replace(/don'?t\s+want\s+(a\s+)?refund/g, " ")
+      .replace(/refund\s+(not\s+)?(needed|required)/g, " ");
+  }
+
+  // Hide OTPs and card numbers on screen.
+  function maskSensitive(text){
+    let out = String(text == null ? "" : text);
+
+    // 1. Card-like numbers: 13 to 19 digits, with optional spaces or dashes.
+    out = out.replace(/\b(?:\d[ -]?){12,18}\d\b/g, "[card number hidden]");
+
+    // 2. An OTP / PIN / code word followed by digits.
+    out = out.replace(/\b(otp|o\s*t\s*p|pin|pinn|cvv|code|password|passcode)\b([^\d\n]{0,25})(\d[\d -]{2,}\d)/gi,
+      function(all, word, gap){ return word + gap + "[hidden]"; });
+
+    // 3. Any remaining 6+ digit number looks like an OTP.
+    out = out.replace(/\b\d{6,}\b/g, "[hidden]");
+
+    return out;
+  }
+
+  // Last 3+ digit amount written in the message (used by the tester box only).
+  function extractAmount(text){
+    const matches = String(text == null ? "" : text).match(/[0-9]{1,3}(?:,[0-9]{2,3})+|[0-9]{3,}/g);
+    if (!matches || !matches.length) return 0;
+    const value = Number(matches[matches.length - 1].replace(/,/g, ""));
+    return isFinite(value) ? value : 0;
+  }
+
+  function parseNumber(value){
+    if (typeof value === "number") return value;
+    const cleaned = String(value == null ? "" : value)
+      .replace(/[\u00A0\s]/g, "")
+      .replace(/rs\.?/gi, "")
+      .replace(/,/g, "")
+      .replace(/["']/g, "");
+    if (cleaned === "") return NaN;
+    return Number(cleaned);
+  }
+
+  function round2(n){
+    return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+  }
+
+  function money(n){
+    let num = round2(n);
+    if (!isFinite(num)) return "Rs 0";
+    let negative = num < 0;
+    num = Math.abs(num);
+    const parts = num.toFixed(2).split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    const body = parts[1] === "00" ? parts[0] : parts[0] + "." + parts[1];
+    return (negative ? "− " : "") + "Rs " + body;
+  }
+
+  // Classify from the message text only. This function never sees a ticket
+  // number, a customer name or the refund amount.
+  function classifyMessage(message){
+    const text = normalise(message);
+
+    const health = hasAny(text, HEALTH_WORDS);
+    if (health){
+      return {
+        type: TYPES.HEALTH, urgency: URGENCY.HIGH, needsHuman: true,
+        reason: "Health and safety rule (matched: \"" + health + "\"). Only a person replies to this."
+      };
+    }
+
+    const payText = stripNegatedRefunds(text);
+    const pay = hasAny(payText, PAYMENT_WORDS);
+    if (pay){
+      return {
+        type: TYPES.PAYMENT, urgency: URGENCY.MEDIUM, needsHuman: false,
+        reason: "Payment or refund rule (matched: \"" + pay + "\")."
+      };
+    }
+
+    const delivery = hasAny(text, DELIVERY_WORDS);
+    if (delivery){
+      return {
+        type: TYPES.DELIVERY, urgency: URGENCY.MEDIUM, needsHuman: false,
+        reason: "Delivery rule (matched: \"" + delivery + "\")."
+      };
+    }
+
+    const item = hasAny(text, ITEM_WORDS);
+    if (item){
+      return {
+        type: TYPES.ITEM, urgency: URGENCY.MEDIUM, needsHuman: false,
+        reason: "Wrong or missing item rule (matched: \"" + item + "\")."
+      };
+    }
+
+    const quality = hasAny(text, QUALITY_WORDS);
+    if (quality){
+      return {
+        type: TYPES.QUALITY, urgency: URGENCY.MEDIUM, needsHuman: false,
+        reason: "Food quality rule (matched: \"" + quality + "\")."
+      };
+    }
+
+    const question = hasAny(text, QUESTION_WORDS);
+    const thanks = hasAny(text, THANKS_WORDS);
+    if (question || thanks){
+      return {
+        type: TYPES.QUESTION, urgency: URGENCY.LOW, needsHuman: false,
+        reason: "Question or thanks rule (matched: \"" + (question || thanks) + "\")."
+      };
+    }
+
+    return {
+      type: TYPES.HUMAN, urgency: URGENCY.MEDIUM, needsHuman: true,
+      reason: "No rule matched this message, so the app chose Needs human instead of guessing."
+    };
+  }
+
+  function urgencyRank(urgency){
+    if (urgency === URGENCY.HIGH) return 0;
+    if (urgency === URGENCY.MEDIUM) return 1;
+    return 2;
+  }
+
+  // Who handles the ticket. Health and unsure tickets always go to the human
+  // queue. A refund above Rs 2,000 goes to the manager, smaller refunds and
+  // everything else go to a support agent.
+  function routeTicket(cls, refundAsked){
+    const amount = isFinite(Number(refundAsked)) && Number(refundAsked) > 0 ? Number(refundAsked) : 0;
+    let handledBy;
+
+    if (cls.needsHuman){
+      handledBy = cls.type === TYPES.HUMAN
+        ? "Human queue — unsure, a person must read it"
+        : "Human queue — health and safety, only a person replies";
+    } else if (amount > 2000){
+      handledBy = "Manager — refund above Rs 2,000";
+    } else if (amount > 0){
+      handledBy = "Support agent — refund up to Rs 2,000";
+    } else {
+      handledBy = "Support agent";
+    }
+
+    let refundNote = "";
+    if (amount > 0){
+      refundNote = "Refund asked " + money(amount) + ": " +
+        (amount > 2000 ? "manager" : "support agent") +
+        " band. A person must process it; the app never moves money.";
+    }
+
+    return { handledBy: handledBy, refundNote: refundNote };
+  }
+
+  function buildReply(cls, route, message){
+    const safety = " For your safety, keep your OTP, PIN and card number private.";
+    const text = normalise(message);
+
+    switch (cls.type){
+      case TYPES.HEALTH:
+        return "Thank you for telling us about this health and safety issue. A person from our team will contact you as soon as possible. Please keep the food and its packaging with you." + safety;
+      case TYPES.HUMAN:
+        return "Thank you for your message. We are not sure which team should handle it, so a person will read it and reply to you." + safety;
+      case TYPES.DELIVERY:
+        return "Thank you for your message. Sorry about the delivery problem. Our delivery team is checking it and will contact you shortly." + safety;
+      case TYPES.ITEM:
+        return "Thank you for your message. Sorry about the missing or wrong item. A support agent will check your order and contact you." + safety;
+      case TYPES.QUALITY:
+        return "Thank you for your message. We are sorry the food was not right. A support agent will review it and contact you." + safety;
+      case TYPES.PAYMENT: {
+        const manager = /manager/i.test(route.handledBy);
+        const who = manager ? "Our manager" : "A support agent";
+        return "Thank you for your message. " + who + " will review your payment or refund request and contact you. We cannot confirm a refund here, and this is not a refund confirmation." + safety;
+      }
+      case TYPES.QUESTION: {
+        const thanks = hasAny(text, THANKS_WORDS);
+        const question = hasAny(text, QUESTION_WORDS);
+        if (thanks && !question){
+          return "Thank you for your kind words. We are glad your order reached you." + safety;
+        }
+        return "Thank you for your question. A support agent will reply with the details you asked for." + safety;
+      }
+      default:
+        return "Thank you for your message. A support agent will reply to you." + safety;
+    }
+  }
+
+  // Quote-aware CSV parser: handles quoted commas and escaped quotes.
+  function parseCSV(text){
+    const src = String(text == null ? "" : text).replace(/^\uFEFF/, "");
+    const rows = [];
+    let row = [];
+    let field = "";
+    let inQuotes = false;
+    let started = false;
+
+    for (let i = 0; i < src.length; i++){
+      const ch = src[i];
+      if (inQuotes){
+        if (ch === '"'){
+          if (src[i + 1] === '"'){ field += '"'; i++; }
+          else { inQuotes = false; }
+        } else {
+          field += ch;
+        }
+      } else if (ch === '"'){
+        inQuotes = true;
+        started = true;
+      } else if (ch === ","){
+        row.push(field);
+        field = "";
+        started = true;
+      } else if (ch === "\n"){
+        if (started || field !== "" || row.length){
+          row.push(field);
+          rows.push(row);
+        }
+        row = [];
+        field = "";
+        started = false;
+      } else if (ch === "\r"){
+        // ignore: the following \n ends the row
+      } else {
+        field += ch;
+        started = true;
+      }
+    }
+    if (started || field !== "" || row.length){
+      row.push(field);
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  function parseTable(text){
+    const table = parseCSV(text);
+    if (!table.length) return [];
+    const headers = table[0].map(function(h){ return String(h).trim().toLowerCase(); });
+    return table.slice(1)
+      .filter(function(r){
+        return r.some(function(c){ return String(c).trim() !== ""; });
+      })
+      .map(function(r){
+        const obj = {};
+        headers.forEach(function(h, i){
+          obj[h] = r[i] === undefined ? "" : String(r[i]).trim();
+        });
+        return obj;
+      });
+  }
+
+  // Build the full ticket result list from tickets.csv rows.
+  function processTickets(rows){
+    return (rows || []).map(function(row, index){
+      const message = row.message == null ? "" : String(row.message);
+      const masked = maskSensitive(message);
+      const cls = classifyMessage(message);
+      const refundValue = parseNumber(row.refund_asked);
+      const refundAsked = isFinite(refundValue) && refundValue > 0 ? refundValue : 0;
+      const route = routeTicket(cls, refundAsked);
+
+      return {
+        index: index,
+        ticket: row.ticket == null ? "" : String(row.ticket),
+        customer: row.customer == null ? "" : String(row.customer),
+        messageRaw: message,
+        messageShown: masked,
+        sensitive: masked !== message,
+        type: cls.type,
+        urgency: cls.urgency,
+        needsHuman: cls.needsHuman,
+        reason: cls.reason,
+        refundAsked: refundAsked,
+        handledBy: route.handledBy,
+        refundNote: route.refundNote,
+        replyLabel: cls.needsHuman ? "Human replies" : "Auto reply",
+        reply: buildReply(cls, route, message),
+        rank: urgencyRank(cls.urgency)
+      };
+    });
+  }
+
+  // High first, then Medium, then Low. Same urgency keeps the CSV order.
+  // Only urgency and the original row index are used, never ticket or name.
+  function sortTickets(list){
+    return list.slice().sort(function(a, b){
+      if (a.rank !== b.rank) return a.rank - b.rank;
+      return a.index - b.index;
+    });
+  }
+
+  // Tester box: classify one typed message (no CSV row, so the refund amount is
+  // read from the message when it mentions a refund).
+  function testMessage(messageText){
+    const message = String(messageText == null ? "" : messageText);
+    const masked = maskSensitive(message);
+    const cls = classifyMessage(message);
+    const text = normalise(message);
+    const mentionsRefund = cls.type === TYPES.PAYMENT || !!hasAny(stripNegatedRefunds(text), REFUND_WORDS);
+    const amount = mentionsRefund ? extractAmount(masked) : 0;
+    const route = routeTicket(cls, amount);
+
+    return {
+      index: -1,
+      ticket: "",
+      customer: "",
+      messageRaw: message,
+      messageShown: masked,
+      sensitive: masked !== message,
+      type: cls.type,
+      urgency: cls.urgency,
+      needsHuman: cls.needsHuman,
+      reason: cls.reason,
+      refundAsked: amount,
+      handledBy: route.handledBy,
+      refundNote: route.refundNote,
+      replyLabel: cls.needsHuman ? "Human replies" : "Auto reply",
+      reply: buildReply(cls, route, message),
+      rank: urgencyRank(cls.urgency)
+    };
+  }
+
+  const TYPES_EXPORT = TYPES;
+  const URGENCY_EXPORT = URGENCY;
+
+  const TicketRules = {
+    TYPES: TYPES_EXPORT,
+    URGENCY: URGENCY_EXPORT,
+    parseCSV: parseCSV,
+    parseTable: parseTable,
+    parseNumber: parseNumber,
+    maskSensitive: maskSensitive,
+    classifyMessage: classifyMessage,
+    routeTicket: routeTicket,
+    buildReply: buildReply,
+    processTickets: processTickets,
+    sortTickets: sortTickets,
+    testMessage: testMessage,
+    money: money
+  };
+  if (typeof window !== "undefined") window.TicketRules = TicketRules;
+  if (typeof globalThis !== "undefined") globalThis.TicketRules = TicketRules;
+  if (typeof module !== "undefined" && module.exports) module.exports = TicketRules;
+
+  // ======================================================================
+  // RULES END
+  // ======================================================================
+
+  if (typeof document === "undefined") return; // node test harness: rules only
+
+  const $ = function(id){ return document.getElementById(id); };
+  const state = { sorted: [], fileName: "" };
+
+  function escapeHtml(value){
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function(c){
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function urgencyBadge(urgency){
+    const cls = urgency === "High" ? "badge-high" : (urgency === "Medium" ? "badge-medium" : "badge-low");
+    return '<span class="badge ' + cls + '">' + escapeHtml(urgency) + "</span>";
+  }
+
+  function sensitiveTag(r){
+    return r.sensitive ? '<span class="badge badge-sensitive">OTP / card hidden</span>' : "";
+  }
+
+  function replyBlock(r){
+    const labelClass = r.replyLabel === "Auto reply" ? "label-auto" : "label-human";
+    return '<div class="reply"><span class="label ' + labelClass + '">' + escapeHtml(r.replyLabel) +
+      "</span><p>" + escapeHtml(r.reply) + "</p></div>";
+  }
+
+  function humanCard(r){
+    return '<article class="queue-item ' + (r.urgency === "High" ? "q-high" : "") + '">' +
+      '<div class="q-head">' +
+        '<span class="tid">' + escapeHtml(r.ticket) + "</span>" +
+        '<span class="name">' + escapeHtml(r.customer) + "</span>" +
+        '<span class="badge badge-human">Human queue</span>' +
+        urgencyBadge(r.urgency) +
+      "</div>" +
+      '<p class="q-msg">' + escapeHtml(r.messageShown) + sensitiveTag(r) + "</p>" +
+      '<p class="q-meta"><b>Type:</b> ' + escapeHtml(r.type) + " &nbsp;·&nbsp; <b>Urgency:</b> " + escapeHtml(r.urgency) + "</p>" +
+      '<p class="q-meta"><b>Why a person:</b> ' + escapeHtml(r.reason) + "</p>" +
+      '<p class="q-meta"><b>Who handles it:</b> ' + escapeHtml(r.handledBy) + "</p>" +
+      (r.refundNote ? '<p class="q-refund">' + escapeHtml(r.refundNote) + "</p>" : "") +
+      replyBlock(r) +
+      "</article>";
+  }
+
+  function tableRow(r){
+    const refundCell = r.refundAsked > 0 ? money(r.refundAsked) : "—";
+    const refundLine = r.refundNote ? '<div class="refund-note">' + escapeHtml(r.refundNote) + "</div>" : "";
+    return '<tr class="' + (r.needsHuman ? "row-human" : "") + '">' +
+      '<td class="nowrap">' + escapeHtml(r.ticket) + "</td>" +
+      '<td class="nowrap">' + escapeHtml(r.customer) + "</td>" +
+      '<td class="msg-cell"><span class="msg-line">' + escapeHtml(r.messageShown) + "</span>" + sensitiveTag(r) + "</td>" +
+      "<td>" + escapeHtml(r.type) + (r.needsHuman ? ' <span class="badge badge-human">Human</span>' : "") + "</td>" +
+      "<td>" + urgencyBadge(r.urgency) + "</td>" +
+      '<td class="refund-cell">' + escapeHtml(refundCell) + "</td>" +
+      "<td>" + escapeHtml(r.handledBy) + refundLine + "</td>" +
+      '<td class="reply-cell">' + replyBlock(r) + "</td>" +
+      "</tr>";
+  }
+
+  function renderAll(){
+    const sorted = state.sorted;
+    const high = sorted.filter(function(r){ return r.urgency === "High"; }).length;
+    const medium = sorted.filter(function(r){ return r.urgency === "Medium"; }).length;
+    const low = sorted.filter(function(r){ return r.urgency === "Low"; }).length;
+    const human = sorted.filter(function(r){ return r.needsHuman; });
+
+    $("totalCount").textContent = String(sorted.length);
+    $("highCount").textContent = String(high);
+    $("medCount").textContent = String(medium);
+    $("lowCount").textContent = String(low);
+    $("humanCount").textContent = String(human.length);
+
+    $("summaryPanel").hidden = false;
+    $("humanPanel").hidden = false;
+    $("ticketsPanel").hidden = false;
+
+    $("humanQueue").innerHTML = human.length
+      ? human.map(humanCard).join("")
+      : '<p class="empty">No health or unsure tickets in this file.</p>';
+
+    $("ticketBody").innerHTML = sorted.map(tableRow).join("");
+  }
+
+  function setStatus(text, kind){
+    const el = $("loadStatus");
+    el.textContent = text;
+    el.className = "status" + (kind ? " " + kind : "");
+  }
+
+  function handleFile(input){
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onerror = function(){
+      setStatus("Could not open " + file.name + ". Please try again.", "bad");
+    };
+    reader.onload = function(){
+      let rows;
+      try {
+        rows = TicketRules.parseTable(String(reader.result || ""));
+      } catch (err){
+        setStatus("Could not read " + file.name + " as CSV.", "bad");
+        return;
+      }
+      const headers = rows.length ? Object.keys(rows[0]) : [];
+      if (headers.indexOf("message") === -1 || headers.indexOf("ticket") === -1){
+        setStatus(file.name + " does not look like tickets.csv (it needs ticket and message columns).", "bad");
+        return;
+      }
+
+      state.fileName = file.name;
+      state.sorted = TicketRules.sortTickets(TicketRules.processTickets(rows));
+
+      const info = $("fileInfo");
+      info.textContent = file.name + " — " + state.sorted.length + " tickets loaded";
+      info.className = "pick-file";
+
+      renderAll();
+
+      const human = state.sorted.filter(function(r){ return r.needsHuman; }).length;
+      const health = state.sorted.filter(function(r){ return r.type === "Health and safety"; }).length;
+      setStatus("Loaded " + state.sorted.length + " tickets from " + file.name + ". " +
+        "High urgency: " + state.sorted.filter(function(r){ return r.urgency === "High"; }).length +
+        ", human queue: " + human + " (health: " + health +
+        "). High urgency tickets are at the top; nothing is sent.", "ok");
+    };
+    reader.readAsText(file);
+  }
+
+  function renderTestResult(r){
+    const rows = [];
+    rows.push('<h3>How the app sorts this message</h3>');
+    rows.push('<p class="msg">' + escapeHtml(r.messageShown) + sensitiveTag(r) + "</p>");
+    rows.push('<div class="row">' + urgencyBadge(r.urgency) +
+      '<span class="badge badge-human">' + escapeHtml(r.type) + "</span>" +
+      (r.needsHuman ? '<span class="badge badge-human">Human queue</span>' : "") +
+      '<span class="label ' + (r.replyLabel === "Auto reply" ? "label-auto" : "label-human") + '">' +
+      escapeHtml(r.replyLabel) + "</span></div>");
+    rows.push('<p class="kv"><b>Type:</b> ' + escapeHtml(r.type) + "</p>");
+    rows.push('<p class="kv"><b>Urgency:</b> ' + escapeHtml(r.urgency) + "</p>");
+    rows.push('<p class="kv"><b>Who handles it:</b> ' + escapeHtml(r.handledBy) + "</p>");
+    rows.push('<p class="kv"><b>Why:</b> ' + escapeHtml(r.reason) + "</p>");
+    if (r.refundNote){
+      rows.push('<p class="kv"><b>Refund note:</b> ' + escapeHtml(r.refundNote) + "</p>");
+    }
+    rows.push(replyBlock(r));
+    if (r.sensitive){
+      rows.push('<p class="kv">Sensitive numbers were hidden on screen. The app never asks for an OTP, PIN or card number.</p>');
+    }
+    return rows.join("");
+  }
+
+  function runTester(){
+    const text = $("testInput").value;
+    const box = $("testResult");
+    if (!text.trim()){
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    const result = TicketRules.testMessage(text);
+    box.innerHTML = renderTestResult(result);
+    box.hidden = false;
+  }
+
+  $("ticketFile").addEventListener("change", function(e){ handleFile(e.target); });
+  $("testBtn").addEventListener("click", runTester);
+  $("testInput").addEventListener("keydown", function(e){
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)){
+      e.preventDefault();
+      runTester();
+    }
+  });
+
+  $("testResult").hidden = true;
+})();
+</script>
+</body>
+</html>
